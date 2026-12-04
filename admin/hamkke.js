@@ -15,7 +15,7 @@
     stores: [],
     resultOf: () => undefined,
     stop: null,
-    filter: { division: "all", campaignOnly: true, progress: "all" },
+    filter: { division: "all", round: "2차 예정", progress: "all" },
     form: window.HamkkeForm.create({ toast: showToast, prefillToday: false, editor: "관리자" })
   };
 
@@ -138,10 +138,10 @@
               ${H.DIVISIONS.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("")}
             </select>
           </label>
-          <label class="hk-toggle hk-admin-toggle">
-            <input type="checkbox" data-hk="campaign-only" checked>
-            <span class="hk-toggle-track" aria-hidden="true"></span>
-            <span>캠페인 1차만 보기</span>
+          <label class="select-label"><span>캠페인 차수</span>
+            <select data-hk="round">
+              ${H.ROUND_FILTERS.map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join("")}
+            </select>
           </label>
           <label class="select-label"><span>진행 상태</span>
             <select data-filter="progress">
@@ -176,10 +176,10 @@
         renderBody();
       });
     });
-    const campaignToggle = root.querySelector('[data-hk="campaign-only"]');
-    campaignToggle.checked = f.campaignOnly;
-    campaignToggle.addEventListener("change", () => {
-      state.filter.campaignOnly = campaignToggle.checked;
+    const roundSelect = root.querySelector('[data-hk="round"]');
+    roundSelect.value = H.normalizeRound(f.round);
+    roundSelect.addEventListener("change", () => {
+      state.filter.round = roundSelect.value;
       renderBody();
     });
     root.querySelector('[data-hk="upload"]').addEventListener("change", async (event) => {
@@ -195,7 +195,7 @@
   function filteredStores() {
     const f = state.filter;
     return H.sortStores(state.stores)
-      .filter((item) => !f.campaignOnly || item.campaign === "1차")
+      .filter((item) => H.matchesRound(item, f.round))
       .filter((item) => f.division === "all" || item.division === f.division)
       .filter((item) => H.matchesProgress(state.resultOf(item), f.progress));
   }
@@ -206,8 +206,8 @@
     const firstRound = state.stores.filter((item) => item.campaign === "1차");
     const nextRound = state.stores.filter((item) => item.campaign === "2차 예정");
     const summary = root.querySelector('[data-hk="summary"]');
-    summary.textContent = `명단 ${state.stores.length}곳 · 캠페인 1차 ${firstRound.length}곳 · 2차 명단 예정 ${nextRound.length}곳`;
-    const statBase = state.filter.campaignOnly ? firstRound : state.stores;
+    summary.textContent = `명단 ${state.stores.length}곳 · 캠페인 1차 ${firstRound.length}곳 · 캠페인 2차 ${nextRound.length}곳`;
+    const statBase = state.stores.filter((item) => H.matchesRound(item, state.filter.round));
 
     root.querySelector('[data-hk="stats"]').innerHTML = H.DIVISIONS.map((division) => {
       const list = statBase.filter((item) => item.division === division);

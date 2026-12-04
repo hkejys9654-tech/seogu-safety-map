@@ -5,7 +5,7 @@
   const SERVICE = window.SafetyMapFirebase;
   const TAB_KEY = "seogu-safety-map-tab-v1";
   const CODE_KEY = "seogu-safety-map-hamkke-code-v1";
-  const FILTER_KEY = "seogu-safety-map-hamkke-filter-v2";
+  const FILTER_KEY = "seogu-safety-map-hamkke-filter-v3";
   const esc = window.HamkkeForm.esc;
 
   const panel = document.getElementById("hamkke-view");
@@ -14,7 +14,7 @@
     stores: [],
     resultOf: () => undefined,
     stop: null,
-    filter: readJson(FILTER_KEY, { division: "all", progress: "all", campaignOnly: true, query: "" }),
+    filter: readJson(FILTER_KEY, { division: "all", progress: "all", round: "2차 예정", query: "" }),
     form: null
   };
 
@@ -144,11 +144,9 @@
               <option value="pending">전화 남음</option>
               <option value="phone">전화 완료</option>
             </select>
-            <label class="hk-toggle">
-              <input type="checkbox" data-hk="campaign-only" ${f.campaignOnly ? "checked" : ""}>
-              <span class="hk-toggle-track" aria-hidden="true"></span>
-              <span>캠페인 1차만 보기</span>
-            </label>
+            <select data-hk="round" aria-label="캠페인 차수">
+              ${H.ROUND_FILTERS.map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join("")}
+            </select>
           </div>
           <input type="search" data-hk="query" placeholder="상호·대표자·주소 검색" value="${esc(f.query)}">
         </section>
@@ -158,10 +156,12 @@
       </div>`;
     state.filter.progress = H.normalizeProgressFilter(f.progress);
     panel.querySelector('[data-hk="progress"]').value = state.filter.progress;
+    state.filter.round = H.normalizeRound(f.round);
+    panel.querySelector('[data-hk="round"]').value = state.filter.round;
 
     panel.addEventListener("click", onPanelClick);
     panel.querySelector('[data-hk="progress"]').addEventListener("change", (event) => updateFilter({ progress: event.target.value }));
-    panel.querySelector('[data-hk="campaign-only"]').addEventListener("change", (event) => updateFilter({ campaignOnly: event.target.checked }));
+    panel.querySelector('[data-hk="round"]').addEventListener("change", (event) => updateFilter({ round: event.target.value }));
     panel.querySelector('[data-hk="query"]').addEventListener("input", (event) => updateFilter({ query: event.target.value }));
   }
 
@@ -207,7 +207,7 @@
     if (!list) return;
     const f = state.filter;
     const query = f.query.trim().replace(/\s+/g, "");
-    const scoped = H.sortStores(state.stores).filter((item) => !f.campaignOnly || item.campaign === "1차");
+    const scoped = H.sortStores(state.stores).filter((item) => H.matchesRound(item, f.round));
     const byDivision = scoped.filter((item) => f.division === "all" || item.division === f.division);
     const shown = byDivision.filter((item) => {
       if (!H.matchesProgress(state.resultOf(item), f.progress)) return false;
@@ -218,7 +218,7 @@
     const counts = { none: 0, visit: 0, phone: 0 };
     byDivision.forEach((item) => { counts[H.progressOf(state.resultOf(item))] += 1; });
     panel.querySelector('[data-hk="stats"]').innerHTML = `
-      <button type="button" data-stat-filter="all" class="${f.progress === "all" ? "is-active" : ""}"><b>${byDivision.length}</b>${f.campaignOnly ? "1차 대상" : "전체"}</button>
+      <button type="button" data-stat-filter="all" class="${f.progress === "all" ? "is-active" : ""}"><b>${byDivision.length}</b>${H.roundCountLabel(f.round)}</button>
       <button type="button" data-stat-filter="visited" class="${f.progress === "visited" ? "is-active" : ""}"><b>${counts.visit + counts.phone}</b>방문 완료</button>
       <button type="button" data-stat-filter="phone" class="${f.progress === "phone" ? "is-active" : ""}"><b>${counts.phone}</b>전화 완료</button>`;
 

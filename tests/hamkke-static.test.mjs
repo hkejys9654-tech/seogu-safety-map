@@ -38,8 +38,8 @@ console.log("hamkke static checks passed");
 
 // 2026-10-21: 캠페인 1차 토글과 상호명 기준 결과 연결
 const core = await read("hamkke/hamkke-core.js");
-assert.match(citizen, /data-hk="campaign-only"/);
-assert.match(citizen, /campaignOnly: true/);
+assert.match(citizen, /data-hk="round"/);
+assert.match(citizen, /round: "2차 예정"/);
 assert.match(core, /function indexResults/);
 assert.match(rules, /'campaign', 'frame', 'note'/);
 console.log("hamkke campaign checks passed");

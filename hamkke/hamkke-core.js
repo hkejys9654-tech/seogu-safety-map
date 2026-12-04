@@ -106,7 +106,11 @@
   }
 
   // 캠페인 차수·액자 상태 (2026. 10. 21. 배부현황 대조 기준)
-  const CAMPAIGN_LABELS = { "1차": "캠페인 1차", "2차 예정": "2차 명단 예정", "": "" };
+  const CAMPAIGN_LABELS = { "1차": "캠페인 1차", "2차 예정": "캠페인 2차", "": "" };
+  const ROUND_FILTERS = [["2차 예정", "캠페인 2차"], ["1차", "캠페인 1차"], ["all", "전체 명단"]];
+  function normalizeRound(value) { return ROUND_FILTERS.some(([v]) => v === value) ? value : "2차 예정"; }
+  function matchesRound(item, round) { const r = normalizeRound(round); return r === "all" || (item.campaign || "") === r; }
+  function roundCountLabel(round) { const r = normalizeRound(round); return r === "all" ? "전체" : r === "1차" ? "1차 대상" : "2차 대상"; }
   const FRAME_STATES = ["수령", "미수령"];
   // 예전 표기(배부완료·1차 행사 수령·액자 보관 중)도 수령/미수령으로 바꿔 읽습니다.
   function frameOf(value) {
@@ -216,6 +220,10 @@
     divisionClass,
     matchesProgress,
     CAMPAIGN_LABELS,
+    ROUND_FILTERS,
+    normalizeRound,
+    matchesRound,
+    roundCountLabel,
     FRAME_STATES,
     frameOf,
     nameKey,
