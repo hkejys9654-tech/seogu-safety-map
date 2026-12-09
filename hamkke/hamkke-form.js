@@ -419,11 +419,15 @@
           return;
         }
         clearDraft(section);
+        const wasNew = !((state.result || {})[section] || {}).savedAt;
         state.result = { ...state.result, [section]: data };
         q('[data-hk="draft"]').hidden = true;
         settings.toast(section === "visit" ? "방문 기록을 저장했어요." : "전화 모니터링을 저장했어요.");
         if (section === "visit") setSection("phone");
         else dialog.close();
+        if (typeof settings.onSaved === "function") {
+          try { settings.onSaved({ section, wasNew, store: state.store, result: state.result }); } catch (err) { console.warn(err); }
+        }
       } catch (error) {
         console.error(error);
         settings.toast("저장하지 못했어요. 입력 내용은 이 휴대폰에 남아 있으니 잠시 후 다시 눌러주세요.");

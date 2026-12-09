@@ -18,6 +18,27 @@
     form: null
   };
 
+  function celebrateSave({ section, wasNew, store, result }) {
+    const C = window.HamkkeCelebrate;
+    if (!C || !store) return;
+    if (!wasNew) {
+      C.celebrate({ small: true });
+      return;
+    }
+    const sameGroup = state.stores.filter((item) => item.division === store.division && (item.campaign || "") === (store.campaign || ""));
+    const progressOf = (item) => H.progressOf(item.id === store.id ? result : state.resultOf(item));
+    const allVisited = sameGroup.length > 0 && sameGroup.every((item) => progressOf(item) !== "none");
+    const allPhoned = sameGroup.length > 0 && sameGroup.every((item) => progressOf(item) === "phone");
+    const round = H.CAMPAIGN_LABELS[store.campaign || ""] ? H.CAMPAIGN_LABELS[store.campaign || ""].replace("캠페인 ", "") + " " : "";
+    if (section === "visit" && allVisited) {
+      C.celebrate({ big: true, message: `🎊 ${store.division} ${round}방문 완료!`, sub: `${sameGroup.length}곳 모두 다녀오셨어요. 정말 수고 많으셨어요!` });
+    } else if (section === "phone" && allPhoned) {
+      C.celebrate({ big: true, message: `🎊 ${store.division} ${round}전화 확인 완료!`, sub: `${sameGroup.length}곳 모두 확인하셨어요. 고맙습니다!` });
+    } else {
+      C.celebrate({ message: "저장 완료! 수고하셨어요 🎉", sub: store.name });
+    }
+  }
+
   function readJson(key, fallback) {
     try {
       return { ...fallback, ...(JSON.parse(localStorage.getItem(key) || "null") || {}) };
@@ -58,7 +79,7 @@
   // ── 함께가게 ──
   function startHamkke() {
     panel.dataset.ready = "1";
-    state.form = window.HamkkeForm.create({ toast: showToast, editor: "시민참여단" });
+    state.form = window.HamkkeForm.create({ toast: showToast, editor: "시민참여단", onSaved: celebrateSave });
     let saved = "";
     try { saved = localStorage.getItem(CODE_KEY) || ""; } catch (_) { saved = ""; }
     if (saved) unlock(saved, true);
